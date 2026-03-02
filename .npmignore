@@ -1,0 +1,6 @@
+src/
+tests/
+.test-vault/
+.cortex.db
+tsconfig.json
+.gitignore
