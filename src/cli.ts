@@ -3,6 +3,7 @@
 import { Command } from 'commander';
 import { setJsonMode } from './core/output';
 import { slurpCmd } from './commands/slurp';
+import { simmerCmd } from './commands/simmer';
 import { tasteCmd } from './commands/taste';
 import { pourCmd } from './commands/pour';
 import { stirCmd } from './commands/stir';
@@ -14,129 +15,185 @@ import { bonesCmd, backbonesCmd } from './commands/bones';
 import { stockCmd } from './commands/stock';
 import { spoilCmd } from './commands/spoil';
 import { recipeCmd } from './commands/recipe';
-import { simmmerCmd } from './commands/simmer';
+import { dumpCmd } from './commands/dump';
+import { metaCmd } from './commands/meta';
+import { moveCmd } from './commands/move';
+import { findCmd } from './commands/find';
 
 const program = new Command();
 
 program
   .name('broth')
   .description('slurp your knowledge base. local knowledge engine for devs and agents.')
-  .version('0.2.0')
-  .option('--json', 'Output as JSON')
+  .version('0.3.0')
+  .option('--json', 'output as JSON')
+  .option('--vault <path>', 'vault path (overrides auto-detect)')
   .hook('preAction', (thisCommand) => {
     const opts = thisCommand.opts();
     if (opts.json) setJsonMode(true);
   });
 
-// slurp — ingest a markdown folder, build index
+// === vault setup ===
+
+// slurp — ingest a markdown folder, build index + auto-embed
 program
   .command('slurp [path]')
-  .description('ingest a markdown folder and build the knowledge index')
+  .description('ingest a markdown folder — index, link, embed. the whole bowl.')
   .option('--name <name>', 'collection name')
   .option('--daily-folder <folder>', 'daily notes folder', 'daily')
+  .option('--no-embed', 'skip vector embedding')
   .action(slurpCmd);
 
-// simmer — rebuild index
+// simmer — rebuild index + re-embed
 program
   .command('simmer')
-  .description('rebuild index and re-scan all links, tags, tasks')
-  .action(simmmerCmd);
+  .description('rebuild everything — re-index, re-link, re-embed')
+  .option('--no-embed', 'skip vector embedding')
+  .action(simmerCmd);
 
-// taste — read/preview a note
+// === note CRUD (obsidian-style) ===
+
+// pour — create new note (obsidian: new)
+program
+  .command('pour <name>')
+  .alias('new')
+  .description('pour a fresh note into the pot')
+  .option('--content <text>', 'note content')
+  .option('-t, --tag <tags...>', 'tags to add')
+  .option('--meta <pairs...>', 'frontmatter key=value pairs')
+  .action(pourCmd);
+
+// taste — read note (obsidian: cat)
 program
   .command('taste <note>')
-  .description('read a note by name or path')
+  .alias('cat')
+  .description('taste a note — read its contents')
   .option('--raw', 'show raw content including frontmatter')
   .action(tasteCmd);
 
-// pour — create a new note
-program
-  .command('pour <name>')
-  .description('create a new note')
-  .option('--content <text>', 'note content')
-  .option('-t, --tag <tags...>', 'tags to add')
-  .action(pourCmd);
-
-// stir — append content to a note
+// stir — append to note
 program
   .command('stir <note>')
-  .description('stir in more content — append to an existing note')
-  .requiredOption('--content <text>', 'content to append')
+  .description('stir more content into an existing note')
+  .requiredOption('--content <text>', 'content to stir in')
   .action(stirCmd);
 
-// sip — quick full-text search (BM25)
+// dump — remove a note (obsidian: rm)
+program
+  .command('dump <note>')
+  .alias('rm')
+  .description('dump a note — remove it from the pot')
+  .option('--force', 'skip confirmation')
+  .action(dumpCmd);
+
+// move — rename/move a note (auto-updates wikilinks)
+program
+  .command('move <source> <dest>')
+  .alias('mv')
+  .description('move or rename a note — updates all wikilinks')
+  .action(moveCmd);
+
+// === search & query ===
+
+// sip — full-text search (obsidian: find)
 program
   .command('sip <query>')
+  .alias('search')
   .description('quick sip — full-text search (BM25)')
   .option('-n <num>', 'number of results', '5')
   .action(sipCmd);
 
-// deep-sip — vector similarity search
+// deep-sip — vector similarity
 program
   .command('deep-sip <query>')
-  .description('deep sip — vector similarity search')
+  .description('deep sip — semantic vector search')
   .option('-n <num>', 'number of results', '5')
   .action(deepSipCmd);
 
-// recall — hybrid search, agent-optimized output
+// recall — hybrid search, agent-optimized
 program
   .command('recall <query>')
-  .description('agent-optimized recall — hybrid search with context snippets')
+  .alias('query')
+  .description('agent-optimized recall — hybrid search with reranking')
   .option('-n <num>', 'number of results', '5')
   .action(recallCmd);
 
-// daily — today's note
+// find — find notes by name (obsidian: find)
 program
-  .command('daily')
-  .description('open or create today\'s daily note')
-  .option('--date <date>', 'specific date (YYYY-MM-DD)')
-  .action(dailyCmd);
+  .command('find <pattern>')
+  .description('find notes by name or title')
+  .option('--exact', 'exact match only')
+  .action(findCmd);
 
-// tasks — list tasks across vault
-program
-  .command('tasks')
-  .description('list all tasks across the pot')
-  .option('--open', 'show only open tasks')
-  .option('--done', 'show only completed tasks')
-  .action(tasksCmd);
+// === vault navigation ===
 
-// tags — all tags with counts
-program
-  .command('tags')
-  .description('list all tags with counts')
-  .action(tagsCmd);
-
-// bones — outgoing links (skeleton of a note)
-program
-  .command('bones <note>')
-  .description('show outgoing wikilinks from a note — its skeleton')
-  .action(bonesCmd);
-
-// backbones — incoming links
-program
-  .command('backbones <note>')
-  .description('show notes that link TO this note')
-  .action(backbonesCmd);
-
-// stock — list all notes
+// stock — list notes (obsidian: ls)
 program
   .command('stock [path]')
   .alias('ls')
   .description('what\'s in the pot — list all notes')
   .action(stockCmd);
 
-// spoil — find stale/broken/orphan notes
+// daily — journal (obsidian: journal)
+program
+  .command('daily')
+  .alias('journal')
+  .description('today\'s daily note')
+  .option('--date <date>', 'specific date (YYYY-MM-DD)')
+  .action(dailyCmd);
+
+// === metadata & structure ===
+
+// meta — view/update frontmatter (obsidian: meta)
+program
+  .command('meta <note>')
+  .description('view or update a note\'s frontmatter')
+  .option('--set <pairs...>', 'set key=value pairs')
+  .option('--rm <keys...>', 'remove keys')
+  .action(metaCmd);
+
+// tags — all tags
+program
+  .command('tags')
+  .description('all tags with counts')
+  .action(tagsCmd);
+
+// tasks — all tasks
+program
+  .command('tasks')
+  .description('all tasks across the pot')
+  .option('--open', 'open tasks only')
+  .option('--done', 'completed tasks only')
+  .action(tasksCmd);
+
+// === graph & health ===
+
+// bones — outgoing links
+program
+  .command('bones <note>')
+  .description('outgoing wikilinks — this note\'s skeleton')
+  .action(bonesCmd);
+
+// backbones — incoming links
+program
+  .command('backbones <note>')
+  .alias('backlinks')
+  .description('incoming wikilinks — what links here')
+  .action(backbonesCmd);
+
+// spoil — find problems
 program
   .command('spoil')
-  .description('find what\'s gone bad — orphans, broken links, stale notes')
-  .option('--orphans', 'show orphan notes only')
-  .option('--broken', 'show broken wikilinks only')
+  .description('find what\'s gone bad — orphans, broken links')
+  .option('--orphans', 'orphans only')
+  .option('--broken', 'broken links only')
   .action(spoilCmd);
 
-// recipe — vault health and stats
+// recipe — vault health
 program
   .command('recipe')
-  .description('the recipe — vault health score and full stats')
+  .alias('info')
+  .description('the recipe — vault health score + stats')
   .action(recipeCmd);
 
 program.parse();

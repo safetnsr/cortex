@@ -3,11 +3,11 @@ import { LinkGraph } from '../core/graph';
 import * as qmd from '../core/qmd';
 import { output, success, error, isJsonMode } from '../core/output';
 
-export function simmmerCmd() {
+export function simmerCmd(opts: any = {}) {
   const config = requireConfig();
 
   if (!qmd.isAvailable()) {
-    error('qmd is not installed. install with: npm i -g @tobilu/qmd');
+    error('qmd not found. it should be bundled — try reinstalling @safetnsr/broth');
     process.exit(1);
   }
 
@@ -16,17 +16,29 @@ export function simmmerCmd() {
   const stats = graph.rebuild(config.vault);
   graph.close();
 
-  // Re-ingest into qmd
+  // Re-index qmd
   try {
-    qmd.initCollection(config.vault, config.collection);
+    qmd.updateIndex();
   } catch (e: any) {
-    // not fatal — collection may already exist
+    // not fatal
+  }
+
+  // Auto-embed (unless --no-embed)
+  let embedded = false;
+  if (opts.embed !== false) {
+    try {
+      qmd.embed(true); // force re-embed
+      embedded = true;
+    } catch {
+      if (!isJsonMode()) success('note: vector re-embedding skipped');
+    }
   }
 
   if (isJsonMode()) {
-    output({ simmered: true, ...stats });
+    output({ simmered: true, embedded, ...stats });
   } else {
-    success(`simmering complete`);
+    success('simmering complete');
     success(`indexed: ${stats.notes} notes, ${stats.links} links, ${stats.tags} tags, ${stats.tasks} tasks`);
+    if (embedded) success('vectors re-embedded');
   }
 }

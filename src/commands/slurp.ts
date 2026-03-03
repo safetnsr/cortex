@@ -13,7 +13,7 @@ export function slurpCmd(vaultPath?: string, opts: any = {}) {
   }
 
   if (!qmd.isAvailable()) {
-    error('qmd is not installed. install with: npm i -g @tobilu/qmd');
+    error('qmd not found. it should be bundled — try reinstalling @safetnsr/broth');
     process.exit(1);
   }
 
@@ -27,23 +27,40 @@ export function slurpCmd(vaultPath?: string, opts: any = {}) {
   const dailyDir = path.join(resolved, config.dailyFolder);
   if (!fs.existsSync(dailyDir)) fs.mkdirSync(dailyDir, { recursive: true });
 
+  // Index into qmd collection
   try {
     qmd.initCollection(resolved, collectionName);
   } catch (e: any) {
     if (!e.message.includes('already exists')) {
-      error(`qmd collection init failed: ${e.message}`);
+      error(`qmd indexing failed: ${e.message}`);
     }
   }
 
+  // Build link graph
   const graph = new LinkGraph(config.dbPath);
   const stats = graph.rebuild(resolved);
   graph.close();
 
+  // Auto-embed vectors (unless --no-embed)
+  let embedded = false;
+  if (opts.embed !== false) {
+    try {
+      qmd.embed();
+      embedded = true;
+    } catch (e: any) {
+      // Embedding is optional — might fail without model
+      if (!isJsonMode()) {
+        success(`note: vector embedding skipped (${e.message?.split('\n')[0] || 'no model'})`);
+      }
+    }
+  }
+
   if (isJsonMode()) {
-    output({ vault: resolved, collection: collectionName, ...stats });
+    output({ vault: resolved, collection: collectionName, embedded, ...stats });
   } else {
     success(`slurped ${resolved}`);
     success(`collection: ${collectionName}`);
     success(`indexed: ${stats.notes} notes, ${stats.links} links, ${stats.tags} tags, ${stats.tasks} tasks`);
+    if (embedded) success('vectors embedded');
   }
 }

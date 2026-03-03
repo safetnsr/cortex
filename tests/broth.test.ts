@@ -47,9 +47,11 @@ describe('broth', () => {
     if (fs.existsSync(TEST_VAULT)) fs.rmSync(TEST_VAULT, { recursive: true });
   });
 
+  // === vault setup ===
+
   describe('slurp', () => {
     it('should slurp a vault', () => {
-      const out = broth(`slurp ${TEST_VAULT}`);
+      const out = broth(`slurp ${TEST_VAULT} --no-embed`);
       assert.ok(out.includes('slurped'), out);
     });
 
@@ -62,13 +64,15 @@ describe('broth', () => {
     });
 
     it('should output JSON with --json', () => {
-      const data = brothJson(`slurp ${TEST_VAULT}`);
+      const data = brothJson(`slurp ${TEST_VAULT} --no-embed`);
       assert.ok(typeof data === 'object');
       assert.ok(data.notes >= 4);
     });
   });
 
-  describe('stock', () => {
+  // === note CRUD ===
+
+  describe('stock (ls)', () => {
     it('should list all notes', () => {
       const out = broth('stock');
       assert.ok(out.includes('design-doc.md'), out);
@@ -86,9 +90,14 @@ describe('broth', () => {
       assert.ok(Array.isArray(data));
       assert.ok(data.length >= 4);
     });
+
+    it('should work with ls alias', () => {
+      const out = broth('ls');
+      assert.ok(out.includes('design-doc.md'), out);
+    });
   });
 
-  describe('taste', () => {
+  describe('taste (cat)', () => {
     it('should taste a note by name', () => {
       const out = broth('taste design-doc');
       assert.ok(out.includes('Design Document'), out);
@@ -116,9 +125,14 @@ describe('broth', () => {
       const out = broth('taste nonexistent');
       assert.ok(out.includes('not found'), out);
     });
+
+    it('should work with cat alias', () => {
+      const out = broth('cat design-doc');
+      assert.ok(out.includes('Design Document'), out);
+    });
   });
 
-  describe('pour', () => {
+  describe('pour (new)', () => {
     it('should pour a new note', () => {
       const out = broth('pour test-note --content "Hello world"');
       assert.ok(out.includes('poured'), out);
@@ -160,7 +174,72 @@ describe('broth', () => {
     });
   });
 
-  describe('daily', () => {
+  describe('dump (rm)', () => {
+    it('should dump a note', () => {
+      // Create a temp note to dump
+      broth('pour dump-me --content "temp"');
+      assert.ok(fs.existsSync(path.join(TEST_VAULT, 'dump-me.md')));
+      const out = broth('dump dump-me');
+      assert.ok(out.includes('dumped'), out);
+      assert.ok(!fs.existsSync(path.join(TEST_VAULT, 'dump-me.md')));
+    });
+
+    it('should error on missing note', () => {
+      const out = broth('dump nonexistent');
+      assert.ok(out.includes('not found'), out);
+    });
+  });
+
+  describe('move (mv)', () => {
+    it('should move a note', () => {
+      broth('pour move-me --content "movable"');
+      const out = broth('move move-me archive/moved');
+      assert.ok(out.includes('moved'), out);
+      assert.ok(fs.existsSync(path.join(TEST_VAULT, 'archive', 'moved.md')));
+      assert.ok(!fs.existsSync(path.join(TEST_VAULT, 'move-me.md')));
+    });
+  });
+
+  describe('find', () => {
+    it('should find notes by name', () => {
+      const data = brothJson('find design');
+      assert.ok(Array.isArray(data));
+      assert.ok(data.some((n: any) => n.name === 'design-doc'));
+    });
+
+    it('should find exact match', () => {
+      const data = brothJson('find design-doc --exact');
+      assert.ok(Array.isArray(data));
+      assert.ok(data.length === 1);
+      assert.ok(data[0].name === 'design-doc');
+    });
+  });
+
+  // === metadata ===
+
+  describe('meta', () => {
+    it('should show frontmatter', () => {
+      const data = brothJson('meta design-doc');
+      assert.ok(data.frontmatter);
+      assert.ok(data.frontmatter.tags);
+    });
+
+    it('should set frontmatter', () => {
+      broth('meta test-note --set status=active');
+      const data = brothJson('meta test-note');
+      assert.strictEqual(data.frontmatter.status, 'active');
+    });
+
+    it('should remove frontmatter key', () => {
+      broth('meta test-note --rm status');
+      const data = brothJson('meta test-note');
+      assert.strictEqual(data.frontmatter.status, undefined);
+    });
+  });
+
+  // === daily & tasks & tags ===
+
+  describe('daily (journal)', () => {
     it('should create today\'s daily note', () => {
       const out = broth('daily');
       assert.ok(out.includes('Created daily note') || out.includes(new Date().toISOString().split('T')[0]), out);
@@ -179,7 +258,7 @@ describe('broth', () => {
   });
 
   describe('tasks', () => {
-    before(() => { broth(`slurp ${TEST_VAULT}`); });
+    before(() => { broth(`slurp ${TEST_VAULT} --no-embed`); });
 
     it('should list all tasks', () => {
       const out = broth('tasks');
@@ -189,17 +268,13 @@ describe('broth', () => {
     it('should filter open tasks', () => {
       const data = brothJson('tasks --open');
       assert.ok(Array.isArray(data));
-      for (const t of data) {
-        assert.strictEqual(t.done, false);
-      }
+      for (const t of data) assert.strictEqual(t.done, false);
     });
 
     it('should filter done tasks', () => {
       const data = brothJson('tasks --done');
       assert.ok(Array.isArray(data));
-      for (const t of data) {
-        assert.strictEqual(t.done, true);
-      }
+      for (const t of data) assert.strictEqual(t.done, true);
     });
   });
 
@@ -217,6 +292,8 @@ describe('broth', () => {
       assert.ok(typeof data[0].count === 'number');
     });
   });
+
+  // === graph & health ===
 
   describe('bones', () => {
     it('should show outgoing links', () => {
@@ -260,7 +337,7 @@ describe('broth', () => {
     });
   });
 
-  describe('recipe', () => {
+  describe('recipe (info)', () => {
     it('should show health score', () => {
       const out = broth('recipe');
       assert.ok(out.includes('health:'), out);
@@ -272,6 +349,11 @@ describe('broth', () => {
       assert.ok(typeof data.score === 'number');
       assert.ok(typeof data.totalNotes === 'number');
       assert.ok(data.totalNotes >= 4);
+    });
+
+    it('should work with info alias', () => {
+      const out = broth('info');
+      assert.ok(out.includes('health:'), out);
     });
   });
 });

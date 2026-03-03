@@ -4,6 +4,8 @@
 
 local knowledge engine for devs and agents. throw your markdown folders in, get semantic search, wikilink graphs, task tracking, and vault health — all from the terminal, no cloud, no electron.
 
+powered by [qmd](https://github.com/tobi/qmd) (bundled, no separate install needed).
+
 ```bash
 npx @safetnsr/broth slurp ./my-notes
 broth recall "what did we decide about auth?"
@@ -13,31 +15,51 @@ broth recall "what did we decide about auth?"
 
 ```bash
 npm i -g @safetnsr/broth
-
-# also needs qmd for search:
-npm i -g @tobilu/qmd
 ```
+
+that's it. qmd ships as a dependency — no extra setup.
 
 ## commands
 
+### vault setup
 | command | what it does |
 |---|---|
-| `broth slurp [path]` | ingest a markdown folder, build the index |
-| `broth simmer` | rebuild index, re-scan links/tags/tasks |
-| `broth taste <note>` | read/preview a note |
-| `broth pour <name>` | create a new note |
-| `broth stir <note> --content "..."` | append content to a note |
-| `broth sip <query>` | full-text search (BM25) |
-| `broth deep-sip <query>` | vector similarity search |
-| `broth recall <query>` | hybrid search, agent-optimized output |
-| `broth daily` | open or create today's daily note |
-| `broth tasks` | list all tasks across the pot |
-| `broth tags` | list all tags with counts |
-| `broth bones <note>` | outgoing wikilinks from a note |
-| `broth backbones <note>` | notes that link TO this note |
-| `broth stock` | list all notes |
-| `broth spoil` | find orphans and broken links |
-| `broth recipe` | vault health score + full stats |
+| `broth slurp [path]` | ingest a markdown folder — index, link, auto-embed |
+| `broth simmer` | rebuild everything — re-index, re-link, re-embed |
+
+### notes (CRUD)
+| command | alias | what it does |
+|---|---|---|
+| `broth pour <name>` | `new` | create a new note |
+| `broth taste <note>` | `cat` | read a note |
+| `broth stir <note> --content "..."` | | append to a note |
+| `broth dump <note>` | `rm` | remove a note |
+| `broth move <src> <dest>` | `mv` | move/rename (auto-updates wikilinks) |
+
+### search & query
+| command | alias | what it does |
+|---|---|---|
+| `broth sip <query>` | `search` | full-text search (BM25) |
+| `broth deep-sip <query>` | | semantic vector search |
+| `broth recall <query>` | `query` | hybrid search with reranking, agent-optimized |
+| `broth find <pattern>` | | find notes by name or title |
+
+### vault navigation
+| command | alias | what it does |
+|---|---|---|
+| `broth stock [path]` | `ls` | list all notes |
+| `broth daily` | `journal` | today's daily note |
+| `broth meta <note>` | | view/update frontmatter |
+| `broth tags` | | all tags with counts |
+| `broth tasks` | | all tasks across the vault |
+
+### graph & health
+| command | alias | what it does |
+|---|---|---|
+| `broth bones <note>` | | outgoing wikilinks |
+| `broth backbones <note>` | `backlinks` | incoming wikilinks |
+| `broth spoil` | | find orphans + broken links |
+| `broth recipe` | `info` | vault health score + stats |
 
 ## why broth
 
@@ -54,6 +76,11 @@ broth recall "what tools have we shipped?"
 
 # find what's rotting
 broth spoil
+
+# manage notes
+broth pour "meeting-notes" --content "# Standup" -t meeting
+broth meta meeting-notes --set status=active
+broth move meeting-notes archive/2026-03-meeting
 ```
 
 ## config

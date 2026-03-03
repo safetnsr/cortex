@@ -1,6 +1,6 @@
 {
   "name": "@safetnsr/broth",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "slurp your knowledge base. local knowledge engine for devs and agents.",
   "main": "./dist/cli.js",
   "bin": {
@@ -39,6 +39,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@tobilu/qmd": "^1.0.7",
     "better-sqlite3": "^11.0.0",
     "chalk": "^4.1.2",
     "commander": "^13.0.0",
