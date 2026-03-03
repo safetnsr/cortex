@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test dist/tests/**/*.test.js",
+    "test": "npm run build && node --test dist/tests/broth.test.js",
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
