@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import { requireConfig } from '../core/config';
 import { listNotes } from '../core/vault';
-import { output, heading, isJsonMode } from '../core/output';
+import { output, heading, isJsonMode, copyToClipboard } from '../core/output';
 
 export function findCmd(pattern: string, opts: any = {}) {
   const config = requireConfig();
@@ -12,19 +12,29 @@ export function findCmd(pattern: string, opts: any = {}) {
     if (opts.exact) {
       return n.name.toLowerCase() === lower;
     }
-    // Match against filename and title from frontmatter
     if (n.name.toLowerCase().includes(lower)) return true;
     try {
       const { parseNote } = require('../core/vault');
       const parsed = parseNote(config.vault, n);
       const title = parsed.frontmatter?.title;
       if (title && String(title).toLowerCase().includes(lower)) return true;
-    } catch { /* skip parse errors */ }
+    } catch { /* skip */ }
     return false;
   });
 
+  if (opts.total) {
+    if (isJsonMode()) {
+      output({ total: matches.length });
+    } else {
+      console.log(String(matches.length));
+    }
+    return;
+  }
+
   if (isJsonMode()) {
-    output(matches.map(m => ({ name: m.name, path: m.path })));
+    const data = matches.map(m => ({ name: m.name, path: m.path }));
+    output(data);
+    if (opts.copy) copyToClipboard(JSON.stringify(data, null, 2));
     return;
   }
 

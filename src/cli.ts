@@ -8,7 +8,7 @@ import { tasteCmd } from './commands/taste';
 import { pourCmd } from './commands/pour';
 import { stirCmd } from './commands/stir';
 import { sipCmd, deepSipCmd, recallCmd } from './commands/sip';
-import { dailyCmd } from './commands/daily';
+import { dailyCmd, dailyTasteCmd, dailyStirCmd } from './commands/daily';
 import { tasksCmd } from './commands/tasks';
 import { tagsCmd } from './commands/tags';
 import { bonesCmd, backbonesCmd } from './commands/bones';
@@ -16,7 +16,7 @@ import { stockCmd } from './commands/stock';
 import { spoilCmd } from './commands/spoil';
 import { recipeCmd } from './commands/recipe';
 import { dumpCmd } from './commands/dump';
-import { metaCmd } from './commands/meta';
+import { metaCmd, metaGetCmd, metaSetCmd, metaRmCmd } from './commands/meta';
 import { moveCmd } from './commands/move';
 import { findCmd } from './commands/find';
 
@@ -25,7 +25,7 @@ const program = new Command();
 program
   .name('broth')
   .description('slurp your knowledge base. local knowledge engine for devs and agents.')
-  .version('0.3.0')
+  .version('0.4.0')
   .option('--json', 'output as JSON')
   .option('--vault <path>', 'vault path (overrides auto-detect)')
   .hook('preAction', (thisCommand) => {
@@ -35,7 +35,6 @@ program
 
 // === vault setup ===
 
-// slurp — ingest a markdown folder, build index + auto-embed
 program
   .command('slurp [path]')
   .description('ingest a markdown folder — index, link, embed. the whole bowl.')
@@ -44,41 +43,40 @@ program
   .option('--no-embed', 'skip vector embedding')
   .action(slurpCmd);
 
-// simmer — rebuild index + re-embed
 program
   .command('simmer')
   .description('rebuild everything — re-index, re-link, re-embed')
   .option('--no-embed', 'skip vector embedding')
   .action(simmerCmd);
 
-// === note CRUD (obsidian-style) ===
+// === note CRUD ===
 
-// pour — create new note (obsidian: new)
 program
   .command('pour <name>')
   .alias('new')
   .description('pour a fresh note into the pot')
   .option('--content <text>', 'note content')
   .option('-t, --tag <tags...>', 'tags to add')
-  .option('--meta <pairs...>', 'frontmatter key=value pairs')
+  .option('--silent', 'no output on success')
+  .option('--overwrite', 'overwrite if exists')
   .action(pourCmd);
 
-// taste — read note (obsidian: cat)
 program
   .command('taste <note>')
   .alias('cat')
+  .alias('read')
   .description('taste a note — read its contents')
   .option('--raw', 'show raw content including frontmatter')
+  .option('--copy', 'copy output to clipboard')
   .action(tasteCmd);
 
-// stir — append to note
 program
   .command('stir <note>')
+  .alias('append')
   .description('stir more content into an existing note')
   .requiredOption('--content <text>', 'content to stir in')
   .action(stirCmd);
 
-// dump — remove a note (obsidian: rm)
 program
   .command('dump <note>')
   .alias('rm')
@@ -86,7 +84,6 @@ program
   .option('--force', 'skip confirmation')
   .action(dumpCmd);
 
-// move — rename/move a note (auto-updates wikilinks)
 program
   .command('move <source> <dest>')
   .alias('mv')
@@ -95,105 +92,153 @@ program
 
 // === search & query ===
 
-// sip — full-text search (obsidian: find)
 program
   .command('sip <query>')
   .alias('search')
   .description('quick sip — full-text search (BM25)')
   .option('-n <num>', 'number of results', '5')
+  .option('--copy', 'copy output to clipboard')
   .action(sipCmd);
 
-// deep-sip — vector similarity
 program
   .command('deep-sip <query>')
   .description('deep sip — semantic vector search')
   .option('-n <num>', 'number of results', '5')
+  .option('--copy', 'copy output to clipboard')
   .action(deepSipCmd);
 
-// recall — hybrid search, agent-optimized
 program
   .command('recall <query>')
   .alias('query')
   .description('agent-optimized recall — hybrid search with reranking')
   .option('-n <num>', 'number of results', '5')
+  .option('--copy', 'copy output to clipboard')
   .action(recallCmd);
 
-// find — find notes by name (obsidian: find)
 program
   .command('find <pattern>')
   .description('find notes by name or title')
   .option('--exact', 'exact match only')
+  .option('--total', 'output count only')
+  .option('--copy', 'copy output to clipboard')
   .action(findCmd);
+
+// === daily notes (obsidian-style colon subcommands) ===
+
+program
+  .command('daily')
+  .alias('journal')
+  .description('create or read today\'s daily note')
+  .option('--date <date>', 'specific date (YYYY-MM-DD)')
+  .option('--copy', 'copy output to clipboard')
+  .action(dailyCmd);
+
+program
+  .command('daily:taste')
+  .alias('daily:read')
+  .description('read today\'s daily note')
+  .option('--date <date>', 'specific date (YYYY-MM-DD)')
+  .option('--copy', 'copy output to clipboard')
+  .action(dailyTasteCmd);
+
+program
+  .command('daily:stir')
+  .alias('daily:append')
+  .description('stir content into today\'s daily note')
+  .option('--date <date>', 'specific date (YYYY-MM-DD)')
+  .requiredOption('--content <text>', 'content to stir in')
+  .action(dailyStirCmd);
+
+// === metadata (obsidian-style property commands) ===
+
+program
+  .command('meta <note>')
+  .description('view all frontmatter for a note')
+  .option('--set <pairs...>', 'set key=value pairs (backwards compat)')
+  .option('--rm <keys...>', 'remove keys (backwards compat)')
+  .option('--copy', 'copy output to clipboard')
+  .action(metaCmd);
+
+program
+  .command('meta:get <note>')
+  .alias('property:get')
+  .description('get a single property value')
+  .requiredOption('--name <key>', 'property name')
+  .option('--copy', 'copy value to clipboard')
+  .action(metaGetCmd);
+
+program
+  .command('meta:set <note>')
+  .alias('property:set')
+  .description('set a property value')
+  .requiredOption('--name <key>', 'property name')
+  .requiredOption('--value <val>', 'property value')
+  .action(metaSetCmd);
+
+program
+  .command('meta:rm <note>')
+  .alias('property:rm')
+  .description('remove a property')
+  .requiredOption('--name <key>', 'property name')
+  .action(metaRmCmd);
 
 // === vault navigation ===
 
-// stock — list notes (obsidian: ls)
 program
   .command('stock [path]')
   .alias('ls')
   .description('what\'s in the pot — list all notes')
+  .option('--total', 'output count only')
+  .option('--copy', 'copy output to clipboard')
   .action(stockCmd);
 
-// daily — journal (obsidian: journal)
-program
-  .command('daily')
-  .alias('journal')
-  .description('today\'s daily note')
-  .option('--date <date>', 'specific date (YYYY-MM-DD)')
-  .action(dailyCmd);
-
-// === metadata & structure ===
-
-// meta — view/update frontmatter (obsidian: meta)
-program
-  .command('meta <note>')
-  .description('view or update a note\'s frontmatter')
-  .option('--set <pairs...>', 'set key=value pairs')
-  .option('--rm <keys...>', 'remove keys')
-  .action(metaCmd);
-
-// tags — all tags
 program
   .command('tags')
   .description('all tags with counts')
+  .option('--sort <by>', 'sort by: count (default) or name')
+  .option('--total', 'output count only')
+  .option('--copy', 'copy output to clipboard')
   .action(tagsCmd);
 
-// tasks — all tasks
 program
   .command('tasks')
   .description('all tasks across the pot')
-  .option('--open', 'open tasks only')
+  .option('--todo', 'open tasks only')
   .option('--done', 'completed tasks only')
+  .option('--open', 'open tasks only (alias for --todo)')
+  .option('--daily', 'daily notes only')
+  .option('--total', 'output count only')
+  .option('--copy', 'copy output to clipboard')
   .action(tasksCmd);
 
 // === graph & health ===
 
-// bones — outgoing links
 program
   .command('bones <note>')
   .description('outgoing wikilinks — this note\'s skeleton')
+  .option('--copy', 'copy output to clipboard')
   .action(bonesCmd);
 
-// backbones — incoming links
 program
   .command('backbones <note>')
   .alias('backlinks')
   .description('incoming wikilinks — what links here')
+  .option('--copy', 'copy output to clipboard')
   .action(backbonesCmd);
 
-// spoil — find problems
 program
   .command('spoil')
   .description('find what\'s gone bad — orphans, broken links')
   .option('--orphans', 'orphans only')
   .option('--broken', 'broken links only')
+  .option('--copy', 'copy output to clipboard')
   .action(spoilCmd);
 
-// recipe — vault health
 program
   .command('recipe')
   .alias('info')
   .description('the recipe — vault health score + stats')
+  .option('--copy', 'copy output to clipboard')
   .action(recipeCmd);
 
 program.parse();

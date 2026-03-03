@@ -1,6 +1,6 @@
 import { requireConfig } from '../core/config';
 import { readNote } from '../core/vault';
-import { output, error, heading, dim, isJsonMode } from '../core/output';
+import { output, error, heading, dim, isJsonMode, copyToClipboard } from '../core/output';
 
 export function tasteCmd(noteName: string, opts: any = {}) {
   const config = requireConfig();
@@ -34,4 +34,5 @@ export function tasteCmd(noteName: string, opts: any = {}) {
     }
     console.log(note.content);
   }
+  if (opts.copy) copyToClipboard(opts.raw ? note.raw : note.content);
 }

@@ -356,4 +356,133 @@ describe('broth', () => {
       assert.ok(out.includes('health:'), out);
     });
   });
+
+  // === obsidian-style colon subcommands ===
+
+  describe('daily:taste', () => {
+    it('should read today\'s daily note', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const out = broth('daily:taste');
+      assert.ok(out.includes(today), out);
+    });
+
+    it('should work with daily:read alias', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const out = broth('daily:read');
+      assert.ok(out.includes(today), out);
+    });
+  });
+
+  describe('daily:stir', () => {
+    it('should append to daily note', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const out = broth('daily:stir --content "stirred from test"');
+      assert.ok(out.includes('stirred'), out);
+      const note = broth('daily:taste');
+      assert.ok(note.includes('stirred from test'), note);
+    });
+
+    it('should work with daily:append alias', () => {
+      const out = broth('daily:append --content "appended from test"');
+      assert.ok(out.includes('stirred'), out);
+    });
+  });
+
+  describe('meta:set / meta:get / meta:rm', () => {
+    it('should set a property', () => {
+      broth('meta:set test-note --name status --value active');
+      const data = brothJson('meta:get test-note --name status');
+      assert.strictEqual(data.value, 'active');
+    });
+
+    it('should get a property', () => {
+      const data = brothJson('meta:get design-doc --name tags');
+      assert.deepStrictEqual(data.value, ['docs']);
+    });
+
+    it('should remove a property', () => {
+      broth('meta:rm test-note --name status');
+      const data = brothJson('meta:get test-note --name status');
+      assert.strictEqual(data.value, null);
+    });
+
+    it('should work with property:set alias', () => {
+      broth('property:set test-note --name priority --value 1');
+      const data = brothJson('meta:get test-note --name priority');
+      assert.strictEqual(data.value, 1);
+      broth('meta:rm test-note --name priority');
+    });
+  });
+
+  describe('--total flag', () => {
+    it('stock --total should return count', () => {
+      const data = brothJson('stock --total');
+      assert.ok(typeof data.total === 'number');
+      assert.ok(data.total >= 4);
+    });
+
+    it('tags --total should return count', () => {
+      const data = brothJson('tags --total');
+      assert.ok(typeof data.total === 'number');
+    });
+
+    it('tasks --total should return count', () => {
+      const data = brothJson('tasks --total');
+      assert.ok(typeof data.total === 'number');
+    });
+
+    it('find --total should return count', () => {
+      const data = brothJson('find design --total');
+      assert.ok(typeof data.total === 'number');
+      assert.ok(data.total >= 1);
+    });
+  });
+
+  describe('obsidian aliases', () => {
+    it('read should work like taste', () => {
+      const out = broth('read design-doc');
+      assert.ok(out.includes('Design Document'), out);
+    });
+
+    it('append should work like stir', () => {
+      broth('pour alias-test --content "base"');
+      broth('append alias-test --content "extra"');
+      const content = fs.readFileSync(path.join(TEST_VAULT, 'alias-test.md'), 'utf-8');
+      assert.ok(content.includes('extra'), content);
+    });
+
+    it('search should work like sip', () => {
+      // Just check it doesn't error
+      const out = broth('search "design"');
+      assert.ok(typeof out === 'string');
+    });
+  });
+
+  describe('pour --overwrite', () => {
+    it('should overwrite existing note', () => {
+      broth('pour overwrite-test --content "v1"');
+      broth('pour overwrite-test --content "v2" --overwrite');
+      const content = fs.readFileSync(path.join(TEST_VAULT, 'overwrite-test.md'), 'utf-8');
+      assert.ok(content.includes('v2'), content);
+      assert.ok(!content.includes('v1'), content);
+    });
+  });
+
+  describe('tasks --todo', () => {
+    it('should filter open tasks', () => {
+      const data = brothJson('tasks --todo');
+      assert.ok(Array.isArray(data));
+      for (const t of data) assert.strictEqual(t.done, false);
+    });
+  });
+
+  describe('tags --sort', () => {
+    it('should sort by name', () => {
+      const data = brothJson('tags --sort name');
+      assert.ok(Array.isArray(data));
+      if (data.length >= 2) {
+        assert.ok(data[0].tag <= data[1].tag);
+      }
+    });
+  });
 });

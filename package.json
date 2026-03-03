@@ -1,6 +1,6 @@
 {
   "name": "@safetnsr/broth",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "slurp your knowledge base. local knowledge engine for devs and agents.",
   "main": "./dist/cli.js",
   "bin": {
