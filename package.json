@@ -1,10 +1,10 @@
 {
-  "name": "@safetnsr/cortex",
-  "version": "0.1.0",
-  "description": "Headless Obsidian vault CLI powered by qmd search. Read, create, search, and analyze markdown vaults without Obsidian desktop.",
+  "name": "@safetnsr/broth",
+  "version": "0.2.0",
+  "description": "slurp your knowledge base. local knowledge engine for devs and agents.",
   "main": "./dist/cli.js",
   "bin": {
-    "cortex": "dist/cli.js"
+    "broth": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc",
@@ -12,23 +12,23 @@
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
-    "obsidian",
-    "vault",
     "markdown",
     "cli",
     "qmd",
     "search",
+    "knowledge-base",
     "wikilinks",
     "backlinks",
-    "knowledge-base",
-    "zettelkasten",
-    "notes"
+    "agent-memory",
+    "local",
+    "notes",
+    "zettelkasten"
   ],
   "author": "safetnsr",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/safetnsr/cortex.git"
+    "url": "https://github.com/safetnsr/broth.git"
   },
   "files": [
     "dist/",

@@ -2,128 +2,141 @@
 
 import { Command } from 'commander';
 import { setJsonMode } from './core/output';
-import { initCmd } from './commands/init';
-import { readCmd } from './commands/read';
-import { createCmd } from './commands/create';
-import { appendCmd } from './commands/append';
-import { searchCmd, vsearchCmd, queryCmd } from './commands/search';
+import { slurpCmd } from './commands/slurp';
+import { tasteCmd } from './commands/taste';
+import { pourCmd } from './commands/pour';
+import { stirCmd } from './commands/stir';
+import { sipCmd, deepSipCmd, recallCmd } from './commands/sip';
 import { dailyCmd } from './commands/daily';
 import { tasksCmd } from './commands/tasks';
 import { tagsCmd } from './commands/tags';
-import { linksCmd, backlinksCmd } from './commands/links';
-import { orphansCmd } from './commands/orphans';
-import { brokenCmd } from './commands/broken';
-import { healthCmd } from './commands/health';
-import { listCmd } from './commands/list';
+import { bonesCmd, backbonesCmd } from './commands/bones';
+import { stockCmd } from './commands/stock';
+import { spoilCmd } from './commands/spoil';
+import { recipeCmd } from './commands/recipe';
+import { simmmerCmd } from './commands/simmer';
 
 const program = new Command();
 
 program
-  .name('cortex')
-  .description('Headless Obsidian vault CLI powered by qmd search')
-  .version('0.1.0')
+  .name('broth')
+  .description('slurp your knowledge base. local knowledge engine for devs and agents.')
+  .version('0.2.0')
   .option('--json', 'Output as JSON')
   .hook('preAction', (thisCommand) => {
     const opts = thisCommand.opts();
     if (opts.json) setJsonMode(true);
   });
 
+// slurp — ingest a markdown folder, build index
 program
-  .command('init [path]')
-  .description('Initialize vault, set up qmd collection and index')
-  .option('--name <name>', 'Collection name')
-  .option('--daily-folder <folder>', 'Daily notes folder', 'daily')
-  .option('--template-folder <folder>', 'Templates folder', 'templates')
-  .action(initCmd);
+  .command('slurp [path]')
+  .description('ingest a markdown folder and build the knowledge index')
+  .option('--name <name>', 'collection name')
+  .option('--daily-folder <folder>', 'daily notes folder', 'daily')
+  .action(slurpCmd);
 
+// simmer — rebuild index
 program
-  .command('read <note>')
-  .description('Read note by wikilink name or path')
-  .option('--raw', 'Show raw content including frontmatter')
-  .action(readCmd);
+  .command('simmer')
+  .description('rebuild index and re-scan all links, tags, tasks')
+  .action(simmmerCmd);
 
+// taste — read/preview a note
 program
-  .command('create <name>')
-  .description('Create a new note')
-  .option('--content <text>', 'Note content')
-  .option('--template <name>', 'Template to use')
-  .option('-t, --tag <tags...>', 'Tags to add')
-  .action(createCmd);
+  .command('taste <note>')
+  .description('read a note by name or path')
+  .option('--raw', 'show raw content including frontmatter')
+  .action(tasteCmd);
 
+// pour — create a new note
 program
-  .command('append <note>')
-  .description('Append content to an existing note')
-  .requiredOption('--content <text>', 'Content to append')
-  .action(appendCmd);
+  .command('pour <name>')
+  .description('create a new note')
+  .option('--content <text>', 'note content')
+  .option('-t, --tag <tags...>', 'tags to add')
+  .action(pourCmd);
 
+// stir — append content to a note
 program
-  .command('search <query>')
-  .description('Full-text search (BM25) via qmd')
-  .option('-n <num>', 'Number of results', '5')
-  .option('-c, --collection <name>', 'Filter by collection')
-  .action(searchCmd);
+  .command('stir <note>')
+  .description('stir in more content — append to an existing note')
+  .requiredOption('--content <text>', 'content to append')
+  .action(stirCmd);
 
+// sip — quick full-text search (BM25)
 program
-  .command('vsearch <query>')
-  .description('Vector similarity search via qmd')
-  .option('-n <num>', 'Number of results', '5')
-  .option('-c, --collection <name>', 'Filter by collection')
-  .action(vsearchCmd);
+  .command('sip <query>')
+  .description('quick sip — full-text search (BM25)')
+  .option('-n <num>', 'number of results', '5')
+  .action(sipCmd);
 
+// deep-sip — vector similarity search
 program
-  .command('query <query>')
-  .description('Hybrid search with reranking via qmd')
-  .option('-n <num>', 'Number of results', '5')
-  .option('-c, --collection <name>', 'Filter by collection')
-  .action(queryCmd);
+  .command('deep-sip <query>')
+  .description('deep sip — vector similarity search')
+  .option('-n <num>', 'number of results', '5')
+  .action(deepSipCmd);
 
+// recall — hybrid search, agent-optimized output
+program
+  .command('recall <query>')
+  .description('agent-optimized recall — hybrid search with context snippets')
+  .option('-n <num>', 'number of results', '5')
+  .action(recallCmd);
+
+// daily — today's note
 program
   .command('daily')
-  .description('Create or read today\'s daily note')
-  .option('--date <date>', 'Specific date (YYYY-MM-DD)')
+  .description('open or create today\'s daily note')
+  .option('--date <date>', 'specific date (YYYY-MM-DD)')
   .action(dailyCmd);
 
+// tasks — list tasks across vault
 program
   .command('tasks')
-  .description('List all tasks across vault')
-  .option('--open', 'Show only open tasks')
-  .option('--done', 'Show only completed tasks')
+  .description('list all tasks across the pot')
+  .option('--open', 'show only open tasks')
+  .option('--done', 'show only completed tasks')
   .action(tasksCmd);
 
+// tags — all tags with counts
 program
   .command('tags')
-  .description('List all tags with counts')
+  .description('list all tags with counts')
   .action(tagsCmd);
 
+// bones — outgoing links (skeleton of a note)
 program
-  .command('links <note>')
-  .description('Show outgoing wikilinks from a note')
-  .action(linksCmd);
+  .command('bones <note>')
+  .description('show outgoing wikilinks from a note — its skeleton')
+  .action(bonesCmd);
 
+// backbones — incoming links
 program
-  .command('backlinks <note>')
-  .description('Show notes that link TO this note')
-  .action(backlinksCmd);
+  .command('backbones <note>')
+  .description('show notes that link TO this note')
+  .action(backbonesCmd);
 
+// stock — list all notes
 program
-  .command('orphans')
-  .description('Find notes with no incoming links')
-  .action(orphansCmd);
-
-program
-  .command('broken')
-  .description('Find broken wikilinks')
-  .action(brokenCmd);
-
-program
-  .command('health')
-  .description('Vault health score and stats')
-  .action(healthCmd);
-
-program
-  .command('list [path]')
+  .command('stock [path]')
   .alias('ls')
-  .description('List notes in vault')
-  .action(listCmd);
+  .description('what\'s in the pot — list all notes')
+  .action(stockCmd);
+
+// spoil — find stale/broken/orphan notes
+program
+  .command('spoil')
+  .description('find what\'s gone bad — orphans, broken links, stale notes')
+  .option('--orphans', 'show orphan notes only')
+  .option('--broken', 'show broken wikilinks only')
+  .action(spoilCmd);
+
+// recipe — vault health and stats
+program
+  .command('recipe')
+  .description('the recipe — vault health score and full stats')
+  .action(recipeCmd);
 
 program.parse();

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-export interface CortexConfig {
+export interface BrothConfig {
   vault: string;
   collection: string;
   dailyFolder: string;
@@ -10,9 +10,9 @@ export interface CortexConfig {
   dbPath: string;
 }
 
-const CONFIG_FILE = '.cortex.json';
+const CONFIG_FILE = '.broth.json';
 
-export function findConfig(startDir?: string): CortexConfig | null {
+export function findConfig(startDir?: string): BrothConfig | null {
   let dir = startDir || process.cwd();
   while (true) {
     const configPath = path.join(dir, CONFIG_FILE);
@@ -24,7 +24,7 @@ export function findConfig(startDir?: string): CortexConfig | null {
         dailyFolder: raw.dailyFolder || 'daily',
         dailyFormat: raw.dailyFormat || 'YYYY-MM-DD',
         templateFolder: raw.templateFolder || 'templates',
-        dbPath: raw.dbPath || path.join(dir, '.cortex.db'),
+        dbPath: raw.dbPath || path.join(dir, '.broth.db'),
       };
     }
     const parent = path.dirname(dir);
@@ -33,14 +33,14 @@ export function findConfig(startDir?: string): CortexConfig | null {
   }
 }
 
-export function writeConfig(vaultPath: string, opts: Partial<CortexConfig> = {}): CortexConfig {
-  const config: CortexConfig = {
+export function writeConfig(vaultPath: string, opts: Partial<BrothConfig> = {}): BrothConfig {
+  const config: BrothConfig = {
     vault: vaultPath,
     collection: opts.collection || path.basename(vaultPath),
     dailyFolder: opts.dailyFolder || 'daily',
     dailyFormat: opts.dailyFormat || 'YYYY-MM-DD',
     templateFolder: opts.templateFolder || 'templates',
-    dbPath: opts.dbPath || path.join(vaultPath, '.cortex.db'),
+    dbPath: opts.dbPath || path.join(vaultPath, '.broth.db'),
   };
   const configPath = path.join(vaultPath, CONFIG_FILE);
   fs.writeFileSync(configPath, JSON.stringify({
@@ -52,10 +52,10 @@ export function writeConfig(vaultPath: string, opts: Partial<CortexConfig> = {})
   return config;
 }
 
-export function requireConfig(): CortexConfig {
+export function requireConfig(): BrothConfig {
   const config = findConfig();
   if (!config) {
-    console.error('Not a cortex vault. Run `cortex init` first.');
+    console.error('not a broth pot. run `broth slurp` or `broth init` first.');
     process.exit(1);
   }
   return config;

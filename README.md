@@ -1,96 +1,65 @@
-# @safetnsr/cortex
+# broth
 
-Headless Obsidian vault CLI powered by [qmd](https://github.com/nicholasgasior/qmd) search. Read, create, search, and analyze markdown vaults without Obsidian desktop.
+**slurp your knowledge base.**
 
-**Obsidian CLI command structure + qmd search backend = headless vault CLI.**
-
-## Install
+local knowledge engine for devs and agents. throw your markdown folders in, get semantic search, wikilink graphs, task tracking, and vault health — all from the terminal, no cloud, no electron.
 
 ```bash
-npm i -g @safetnsr/cortex
-# Requires qmd: npm i -g @tobilu/qmd
+npx @safetnsr/broth slurp ./my-notes
+broth recall "what did we decide about auth?"
 ```
 
-## Quick Start
+## install
 
 ```bash
-# Initialize a vault
-cortex init ~/my-vault
+npm i -g @safetnsr/broth
 
-# Create notes
-cortex create "project-plan" --content "# Project Plan"
-cortex create "meeting-notes" -t meeting -t weekly
-
-# Read & append
-cortex read project-plan
-cortex append project-plan --content "## Next Steps"
-
-# Search (powered by qmd)
-cortex search "project plan"       # BM25
-cortex vsearch "architecture"      # Vector similarity
-cortex query "design decisions"    # Hybrid with reranking
-
-# Daily notes
-cortex daily                       # Today's note
-cortex daily --date 2026-03-01     # Specific date
-
-# Vault analysis
-cortex tasks                       # All tasks across vault
-cortex tasks --open                # Only open tasks
-cortex tags                        # All tags with counts
-cortex links project-plan          # Outgoing wikilinks
-cortex backlinks project-plan      # Notes linking TO this note
-cortex orphans                     # Notes with no incoming links
-cortex broken                      # Broken wikilinks
-cortex health                      # Vault health score
-cortex list                        # All notes
-cortex list projects               # Notes in subfolder
+# also needs qmd for search:
+npm i -g @tobilu/qmd
 ```
 
-## Commands
+## commands
 
-| Command | Description |
-|---------|-------------|
-| `cortex init [path]` | Initialize vault, set up qmd collection and index |
-| `cortex read <note>` | Read note by wikilink name or path |
-| `cortex create <name>` | Create a new note (`--content`, `--template`, `-t tag`) |
-| `cortex append <note>` | Append to note (`--content`) |
-| `cortex search <query>` | Full-text search via qmd (BM25) |
-| `cortex vsearch <query>` | Vector similarity search via qmd |
-| `cortex query <query>` | Hybrid search with reranking via qmd |
-| `cortex daily` | Create/read today's daily note (`--date`) |
-| `cortex tasks` | List all tasks (`--open`, `--done`) |
-| `cortex tags` | List all tags with counts |
-| `cortex links <note>` | Outgoing wikilinks from a note |
-| `cortex backlinks <note>` | Notes that link TO this note |
-| `cortex orphans` | Notes with no incoming links |
-| `cortex broken` | Broken wikilinks |
-| `cortex health` | Vault health score and stats |
-| `cortex list [path]` | List notes in vault |
+| command | what it does |
+|---|---|
+| `broth slurp [path]` | ingest a markdown folder, build the index |
+| `broth simmer` | rebuild index, re-scan links/tags/tasks |
+| `broth taste <note>` | read/preview a note |
+| `broth pour <name>` | create a new note |
+| `broth stir <note> --content "..."` | append content to a note |
+| `broth sip <query>` | full-text search (BM25) |
+| `broth deep-sip <query>` | vector similarity search |
+| `broth recall <query>` | hybrid search, agent-optimized output |
+| `broth daily` | open or create today's daily note |
+| `broth tasks` | list all tasks across the pot |
+| `broth tags` | list all tags with counts |
+| `broth bones <note>` | outgoing wikilinks from a note |
+| `broth backbones <note>` | notes that link TO this note |
+| `broth stock` | list all notes |
+| `broth spoil` | find orphans and broken links |
+| `broth recipe` | vault health score + full stats |
 
-All commands support `--json` for machine-readable output.
+## why broth
 
-## Architecture
+your agent's memory is a cold folder of markdown files. broth makes it a warm, searchable knowledge base. you slurp it in, let it simmer, and sip back exactly what you need.
 
-- **Search**: Delegates to qmd (BM25, vector, hybrid) — no search reimplementation
-- **Vault ops**: Direct filesystem with gray-matter for frontmatter parsing
-- **Link graph**: better-sqlite3 for wikilink graph, backlinks, tasks, tags index
-- **Wikilinks**: Full `[[target]]` and `[[target|alias]]` parsing
+works with any markdown folder — openclaw memory/, obsidian vaults, roam exports, plain notes.
 
-## How it works
+```bash
+# index openclaw's memory
+broth slurp ~/.openclaw/workspace/memory
 
+# ask it something
+broth recall "what tools have we shipped?"
+
+# find what's rotting
+broth spoil
 ```
-cortex init → creates .cortex.json + .cortex.db + qmd collection
-cortex search → shells out to qmd CLI
-cortex backlinks → queries the SQLite link graph
-cortex health → combines graph stats into a health score
-```
 
-The link graph (`.cortex.db`) is rebuilt on `cortex init`. It tracks:
-- All wikilinks between notes
-- Tags (frontmatter + inline `#tag`)
-- Tasks (`- [ ]` and `- [x]`)
+## config
 
-## License
+broth writes a `.broth.json` to your vault root and uses `.broth.db` for the link graph. both are local, no network calls.
+
+## license
 
 MIT
